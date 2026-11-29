@@ -138,6 +138,14 @@ class Bridge:
                     "id": int(it["id"]), "name": it.get("name", ""), "room": it.get("roomName", ""),
                     "kind": kind, "dimmable": bool((it.get("capabilities") or {}).get("dimmer")) if kind == "light" else None,
                 }
+        # KNX blinds don't show up under "motorization": find them by their proxy (the "KNX Blinds" items are the drivers)
+        try:
+            for it in json.loads(await self.director.getAllItemInfo()):
+                if isinstance(it, dict) and it.get("proxy") == "blind" and not str(it.get("name", "")).startswith("KNX Blinds"):
+                    found.setdefault(int(it["id"]), {"id": int(it["id"]), "name": it.get("name", ""), "room": it.get("roomName", ""),
+                                                     "kind": "blind", "dimmable": None})
+        except Exception as e:
+            log.debug("blinds: %s", e)
         self.kinds = {d["id"]: d["kind"] for d in found.values()}
         self.dimmable = {d["id"] for d in found.values() if d["dimmable"]}
         return list(found.values())
@@ -198,7 +206,10 @@ class Bridge:
                 await blind.stop()
             elif action == "level":
                 await blind.setLevelTarget(max(0, min(100, int(float(value)))))
-            return {"level": await blind.getLevel()}
+            # KNX blinds without a position sensor report level -255: open/closed is what they know
+            level = await blind.getLevel()
+            return {"open": not await blind.getFullyClosed(), "closed": await blind.getFullyClosed(),
+                    "moving": await blind.getOpening() or await blind.getClosing(), "level": level if level >= 0 else None}
         raise ValueError(f"Unknown device {device}")
 
     async def run_safely(self, cmd: dict) -> dict:
