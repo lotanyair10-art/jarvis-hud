@@ -15,31 +15,31 @@ final class TrackpadView: UIView {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
         backgroundColor = .clear
-        let one = UIPanGestureRecognizer(target: self, action: #selector(move(_:)))
+        let one = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
         one.maximumNumberOfTouches = 1
-        let two = UIPanGestureRecognizer(target: self, action: #selector(scroll(_:)))
+        let two = UIPanGestureRecognizer(target: self, action: #selector(handleScroll(_:)))
         two.minimumNumberOfTouches = 2
         two.maximumNumberOfTouches = 2
-        let tap = UITapGestureRecognizer(target: self, action: #selector(tap(_:)))
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
         for g in [one, two, tap] as [UIGestureRecognizer] { addGestureRecognizer(g) }
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    @objc private func move(_ g: UIPanGestureRecognizer) {
+    @objc private func handlePan(_ g: UIPanGestureRecognizer) {
         let t = g.translation(in: self)
         g.setTranslation(.zero, in: self)
         let accel = 1 + min(2.5, Double(hypot(t.x, t.y)) / 12)
         onMove?(Double(t.x) * speed * accel, Double(t.y) * speed * accel)
     }
 
-    @objc private func scroll(_ g: UIPanGestureRecognizer) {
+    @objc private func handleScroll(_ g: UIPanGestureRecognizer) {
         let t = g.translation(in: self)
         g.setTranslation(.zero, in: self)
         onScroll?(-Double(t.x) * 2.2, -Double(t.y) * 2.2)   // natural scrolling, like a Mac trackpad
     }
 
-    @objc private func tap(_ g: UITapGestureRecognizer) {
+    @objc private func handleTap(_ g: UITapGestureRecognizer) {
         if g.state == .ended { onClick?() }
     }
 }

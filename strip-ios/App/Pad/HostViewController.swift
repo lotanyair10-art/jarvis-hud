@@ -235,8 +235,8 @@ final class HostViewController: UIViewController, UITextFieldDelegate, UITextVie
     }
 
     private func moveCursor(_ dx: Double, _ dy: Double) {
-        cursorPoint.x = min(max(0, cursorPoint.x + dx), view.bounds.width - 1)
-        cursorPoint.y = min(max(0, cursorPoint.y + dy), view.bounds.height - 1)
+        cursorPoint.x = min(max(0, cursorPoint.x + CGFloat(dx)), view.bounds.width - 1)
+        cursorPoint.y = min(max(0, cursorPoint.y + CGFloat(dy)), view.bounds.height - 1)
         showCursor()
     }
 
@@ -309,7 +309,7 @@ final class HostViewController: UIViewController, UITextFieldDelegate, UITextVie
     private func scroll(_ dx: Double, _ dy: Double) {
         if notes.isFirstResponder || notesPanel.frame.contains(view.convert(cursorPoint, to: notesPanel.superview)) && !notesPanel.isHidden {
             let maxY = max(0, notes.contentSize.height - notes.bounds.height)
-            notes.contentOffset.y = min(max(0, notes.contentOffset.y + dy), maxY)
+            notes.contentOffset.y = min(max(0, notes.contentOffset.y + CGFloat(dy)), maxY)
             return
         }
         let p = view.convert(cursorPoint, to: web)
