@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#02060c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS LINK">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='18' y='4' width='28' height='56' rx='5' fill='%2302060c' stroke='%2300d8ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2300d8ff'/%3E%3C/svg%3E">
+<title>JARVIS LINK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Heebo:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #02060c; --panel: rgba(3, 20, 32, 0.8); --line: rgba(0, 216, 255, 0.22); --line-strong: rgba(0, 216, 255, 0.7);
+  --accent: #00d8ff; --accent-rgb: 0, 216, 255; --soft: rgba(0, 216, 255, 0.1);
+  --warn: #ffb02e; --danger: #ff4d5e; --ok: #3dffa8; --text: #d4f3ff; --muted: #6d97ab; --glow: 0 0 14px rgba(0, 216, 255, 0.45);
+}
+:root[data-accent="mark"] {
+  --accent: #ffc23d; --accent-rgb: 255, 194, 61; --line: rgba(255, 194, 61, 0.22); --line-strong: rgba(255, 194, 61, 0.7);
+  --soft: rgba(255, 194, 61, 0.1); --glow: 0 0 14px rgba(255, 140, 40, 0.5);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.45 "Heebo", system-ui, sans-serif; overscroll-behavior: none; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button, input { font: inherit; color: inherit; }
+.mono { font-family: "Orbitron", sans-serif; letter-spacing: 0.14em; direction: ltr; unicode-bidi: isolate; }
+.hidden { display: none !important; }
+.btn {
+  background: var(--soft); border: 1px solid var(--line); color: var(--accent); padding: 10px 12px; cursor: pointer;
+  font: 700 11px "Orbitron", sans-serif; letter-spacing: 0.12em; touch-action: manipulation; min-height: 44px;
+}
+.btn:active, .btn.hit { background: rgba(var(--accent-rgb), 0.35); box-shadow: var(--glow); color: #fff; }
+.btn.primary { border-color: var(--line-strong); }
+.input { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--line); padding: 10px 12px; color: var(--text); width: 100%; min-height: 44px; -webkit-user-select: text; user-select: text; }
+.input:focus { outline: none; border-color: var(--line-strong); box-shadow: var(--glow); }
+
+/* login */
+#login { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; }
+#login form { width: min(400px, 100%); background: var(--panel); border: 1px solid var(--line); padding: 24px 20px; text-align: center; }
+#login h1 { margin: 0; color: var(--accent); text-shadow: var(--glow); font-size: 22px; }
+#login p { color: var(--muted); font-size: 13px; margin: 6px 0 16px; }
+#login label { display: block; text-align: right; font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+#login details { text-align: right; margin-top: 10px; color: var(--muted); font-size: 12px; }
+#login .row { display: flex; gap: 8px; margin-top: 16px; }
+#login .err { color: var(--danger); min-height: 18px; margin-top: 10px; font-size: 13px; }
+
+/* app frame */
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+header { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 13px; color: var(--accent); text-shadow: var(--glow); }
+#status { display: flex; align-items: center; gap: 6px; font: 600 11px "Rajdhani", sans-serif; letter-spacing: 0.12em; color: var(--muted); direction: ltr; }
+#status i { width: 8px; height: 8px; border-radius: 50%; background: #29404c; }
+#status[data-s="relay"] i { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+#status[data-s="direct"] i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+#hdrClock { margin-inline-start: auto; font: 700 15px "Orbitron", sans-serif; color: var(--accent); direction: ltr; }
+#outBtn { background: none; border: 1px solid var(--line); color: var(--accent); width: 32px; height: 32px; }
+main { flex: 1; min-height: 0; position: relative; }
+.view { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; overflow-y: auto; }
+#waiting { margin: 0; padding: 8px 14px; font-size: 12px; color: var(--warn); border-bottom: 1px solid var(--line); }
+
+nav#tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); background: rgba(2, 8, 14, 0.96); padding-bottom: env(safe-area-inset-bottom); }
+nav#tabs button { background: none; border: 0; color: var(--muted); padding: 10px 0 9px; font: 700 10px "Orbitron", sans-serif; letter-spacing: 0.14em; }
+nav#tabs button.on { color: var(--accent); text-shadow: var(--glow); }
+nav#tabs svg { display: block; margin: 0 auto 3px; }
+
+/* touch bar */
+.strip-title { font: 700 10px "Orbitron", sans-serif; letter-spacing: 0.16em; color: var(--muted); margin: 4px 0 -4px; }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.strip .btn { padding: 8px 4px; }
+.strip .btn small { display: block; font: 500 11px "Heebo", sans-serif; letter-spacing: 0; color: var(--muted); margin-top: 2px; }
+#sayForm, #typeForm { display: flex; gap: 6px; }
+#sayForm .input, #typeForm .input { flex: 1; }
+/* phone on its side: one thin row, like a real Touch Bar */
+@media (orientation: landscape) and (max-height: 500px) {
+  header, nav#tabs { display: none; }
+  #app[data-view="bar"] #viewBar { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; align-items: center; padding: 6px 10px; gap: 6px; }
+  #app[data-view="bar"] .strip { display: flex; flex: none; gap: 6px; }
+  #app[data-view="bar"] .strip .btn { min-width: 76px; height: calc(100vh - 16px); max-height: 88px; }
+  #app[data-view="bar"] .strip-title { display: none; }
+  #app[data-view="bar"] #sayForm { flex: none; width: 280px; }
+  #landNav { display: flex !important; }
+}
+#landNav { display: none; position: fixed; bottom: 6px; left: 6px; gap: 4px; z-index: 5; }
+#landNav button { width: 34px; height: 30px; background: var(--panel); border: 1px solid var(--line); color: var(--accent); font: 700 9px "Orbitron", sans-serif; }
+
+/* trackpad */
+#pad {
+  flex: 1; min-height: 220px; position: relative; touch-action: none; border: 1px solid var(--line-strong);
+  background: radial-gradient(circle at 50% 50%, rgba(var(--accent-rgb), 0.08), transparent 70%),
+              repeating-linear-gradient(0deg, rgba(var(--accent-rgb), 0.05) 0 1px, transparent 1px 28px),
+              repeating-linear-gradient(90deg, rgba(var(--accent-rgb), 0.05) 0 1px, transparent 1px 28px);
+}
+#pad .hint { position: absolute; inset: auto 0 10px 0; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
+#pad .dot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid var(--accent); box-shadow: var(--glow); pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+#pad .dot.on { opacity: 1; }
+.pad-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; }
+#speed { accent-color: var(--accent); width: 100%; }
+.speed-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+
+/* second screen */
+#viewScreen { gap: 12px; }
+.big-clock { text-align: center; padding: 6px 0 0; }
+.big-clock b { display: block; font: 900 clamp(44px, 16vw, 92px) "Orbitron", sans-serif; color: var(--accent); text-shadow: var(--glow); letter-spacing: 0.04em; direction: ltr; }
+.big-clock span { color: var(--muted); font-size: 14px; }
+#modeLine { text-align: center; font: 700 12px "Orbitron", sans-serif; letter-spacing: 0.2em; color: var(--muted); }
+#modeLine.busy { color: var(--accent); text-shadow: var(--glow); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 10px 12px; }
+.card h2 { margin: 0 0 6px; font: 700 11px "Orbitron", sans-serif; letter-spacing: 0.16em; color: var(--accent); }
+.card ul { list-style: none; margin: 0; padding: 0; }
+.card li { display: flex; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(var(--accent-rgb), 0.08); font-size: 14px; }
+.card li:first-child { border-top: 0; }
+.card li .t { margin-inline-start: auto; color: var(--muted); font: 600 13px "Rajdhani", sans-serif; direction: ltr; white-space: nowrap; }
+.card li.now { color: var(--accent); }
+.card li .chg { color: var(--warn); font-size: 12px; }
+.card .empty { color: var(--muted); font-size: 13px; }
+.msg { padding: 5px 0; font-size: 14px; border-top: 1px solid rgba(var(--accent-rgb), 0.08); }
+.msg:first-child { border-top: 0; }
+.msg b { font: 700 10px "Orbitron", sans-serif; letter-spacing: 0.12em; color: var(--accent); margin-inline-end: 6px; }
+.msg.me b { color: var(--muted); }
+.msg.sys { color: var(--muted); font-size: 12px; }
+#toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line-strong); padding: 8px 14px; font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 10; max-width: 90vw; }
+#toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <form id="loginForm" autocomplete="off">
+    <h1 class="mono">JARVIS LINK</h1>
+    <p>הטלפון הופך לסרגל דק של האייפד</p>
+    <label for="tokIn">קוד גישה (אותו קוד של ג׳רוויס באייפד)</label>
+    <input id="tokIn" class="input" dir="ltr" type="password" required>
+    <details><summary>כתובת ג׳רוויס</summary>
+      <input id="urlIn" class="input" dir="ltr" style="margin-top:6px" placeholder="https://script.google.com/macros/s/.../exec">
+    </details>
+    <div class="row">
+      <button class="btn primary" style="flex:1" type="submit">CONNECT</button>
+      <button class="btn" type="button" id="demoBtn">DEMO</button>
+    </div>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden" data-view="bar">
+  <header>
+    <h1 class="mono">JARVIS LINK</h1>
+    <div id="status" data-s="off"><i></i><span id="statusText">OFFLINE</span></div>
+    <span id="hdrClock">--:--</span>
+    <button id="outBtn" title="התנתקות" aria-label="התנתקות">⏻</button>
+  </header>
+  <p id="waiting" class="hidden">מחכה לאייפד... פתח את ג׳רוויס באייפד ובדוק שהכפתור 📱 למעלה דולק.</p>
+
+  <main>
+    <!-- Touch Bar -->
+    <section class="view" id="viewBar">
+      <div class="strip-title">JARVIS</div>
+      <div class="strip">
+        <button class="btn primary" data-key="talk">TALK<small>דבר (באייפד)</small></button>
+        <button class="btn" data-key="stop">STOP<small>עצור</small></button>
+        <button class="btn" data-key="lang">LANG<small>עברית/English</small></button>
+        <button class="btn" data-key="newchat">NEW<small>שיחה חדשה</small></button>
+      </div>
+      <form id="sayForm"><input class="input" id="sayIn" placeholder="כתוב לג׳רוויס... (אפשר להכתיב)" enterkeyhint="send"><button class="btn primary" type="submit">SEND</button></form>
+      <div class="strip-title">PANELS</div>
+      <div class="strip">
+        <button class="btn" data-goto="center">CORE<small>כור</small></button>
+        <button class="btn" data-goto="school">SCHOOL<small>מערכת</small></button>
+        <button class="btn" data-goto="intel">INTEL<small>חדשות</small></button>
+        <button class="btn" data-goto="life">LIFE<small>תזכורות</small></button>
+        <button class="btn" data-goto="system">SYSTEM<small>הגדרות</small></button>
+      </div>
+      <div class="strip-title">ACTIONS</div>
+      <div class="strip">
+        <button class="btn" data-key="brief">BRIEF<small>סיכום חדשות</small></button>
+        <button class="btn" data-key="news">NEWS<small>רענון חדשות</small></button>
+        <button class="btn" data-key="sync">SYNC<small>סנכרון</small></button>
+        <button class="btn" data-key="accent">THEME<small>צבע</small></button>
+        <button class="btn" data-key="close">CLOSE<small>סגור חלון</small></button>
+        <button class="btn" data-key="pgup">▲<small>למעלה</small></button>
+        <button class="btn" data-key="pgdn">▼<small>למטה</small></button>
+      </div>
+      <div class="strip-title" id="scenesTitle">HOME</div>
+      <div class="strip" id="scenes"></div>
+    </section>
+
+    <!-- Trackpad -->
+    <section class="view hidden" id="viewPad">
+      <div id="pad" aria-label="משטח מגע"><div class="dot"></div><div class="hint">אצבע אחת: הזזה · הקשה: לחיצה · שתי אצבעות: גלילה</div></div>
+      <div class="pad-row">
+        <button class="btn primary" id="clickBtn">CLICK</button>
+        <button class="btn" data-key="center">CENTER</button>
+        <button class="btn" data-key="close">CLOSE</button>
+      </div>
+      <form id="typeForm"><input class="input" id="typeIn" placeholder="הקלדה לשדה שנבחר באייפד" enterkeyhint="go"><button class="btn" type="button" id="typeBtn">TYPE</button><button class="btn primary" type="submit">⏎</button></form>
+      <label class="speed-row">מהירות <input type="range" id="speed" min="1" max="5" step="0.5"></label>
+    </section>
+
+    <!-- Second screen -->
+    <section class="view hidden" id="viewScreen">
+      <div class="big-clock"><b id="bigClock">--:--</b><span id="bigDate"></span> <span id="weather"></span></div>
+      <div id="modeLine">STANDBY</div>
+      <div class="card"><h2>NEXT</h2><ul id="lessons"><li class="empty">—</li></ul></div>
+      <div class="card"><h2>COMMS</h2><div id="log"><div class="msg sys">—</div></div></div>
+      <div class="card"><h2>REMINDERS</h2><ul id="rems"><li class="empty">—</li></ul></div>
+    </section>
+  </main>
+
+  <nav id="tabs">
+    <button class="on" data-view="bar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="20" height="8" rx="1"/><path d="M7 8v8M12 8v8M17 8v8"/></svg>BAR</button>
+    <button data-view="pad"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 16h18M12 16v5"/></svg>PAD</button>
+    <button data-view="screen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="M8 21h8M12 17v4"/></svg>SCREEN</button>
+  </nav>
+  <div id="landNav"><button data-view="bar">BAR</button><button data-view="pad">PAD</button><button data-view="screen">SCR</button></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="link.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// the same storage keys as the HUD, so a phone that already logged into Jarvis is logged in here too
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('jarvis:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('jarvis:' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  del(k) { try { localStorage.removeItem('jarvis:' + k); } catch (e) { /* private mode */ } },
+};
+if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
+const JARVIS_URL = 'https://script.google.com/macros/s/AKfycbxXuof7eOPvrA-_p1tpX5vvnFf2mRz9Kl4HqBu_s0iJBXmtgUXsASODqERca7EbDC0B/exec';
+const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+let conn = store.get('conn', null);
+let link = null, gotWelcome = false;
+
+async function api(name, payload = {}) {
+  const res = await fetch(conn.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ api: name, token: conn.token, ...payload }),
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const out = await res.json();
+  if (!out.ok) throw new Error(out.error === 'unauthorized' ? 'קוד גישה שגוי' : /^Unknown api/.test(out.error || '') ? 'צריך להוסיף את jarvis-link.gs לג׳רוויס' : out.error);
+  return out.data;
+}
+
+let toastTimer;
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2400); }
+function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms || 8); }
+
+/* ---------------- login */
+$('urlIn').value = JARVIS_URL;
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('loginErr').textContent = '';
+  const url = $('urlIn').value.trim() || JARVIS_URL, token = $('tokIn').value.trim();
+  if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(url)) { $('loginErr').textContent = 'הכתובת צריכה להתחיל ב-https://script.google.com ולהיגמר ב-/exec'; return; }
+  conn = { url, token };
+  try {
+    await api('link_pull', { me: 'pad', wait: 0 });
+    store.set('conn', conn);
+    begin();
+  } catch (err) { $('loginErr').textContent = 'החיבור נכשל: ' + err.message; conn = null; }
+});
+$('demoBtn').addEventListener('click', () => { conn = { demo: true }; begin(); });
+$('outBtn').addEventListener('click', () => { if (conn && !conn.demo) store.del('conn'); location.reload(); });
+
+/* ---------------- connection */
+const STATUS = { off: 'OFFLINE', relay: 'CLOUD', direct: 'DIRECT' };
+function setStatus(s) {
+  $('status').dataset.s = s;
+  $('statusText').textContent = conn && conn.demo ? 'DEMO' : STATUS[s];
+  if (s === 'direct') toast('⚡ חיבור ישיר לאייפד');
+}
+function begin() {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  link = new JarvisLink({ me: 'pad', api, demo: !!conn.demo, onMsg, onStatus: setStatus });
+  link.start();
+  hello();
+  setInterval(() => {
+    if (document.hidden) return;
+    if (!gotWelcome || !link.peerAlive) hello(); else link.send({ t: 'ping' });
+    if (gotWelcome && link.peerAlive && !link.direct) link.connectDirect();
+  }, 20000);
+  setTimeout(() => { if (!gotWelcome) $('waiting').classList.remove('hidden'); }, 6000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { hello(); keepAwake(); } });
+  keepAwake();
+}
+function hello() { link.send({ t: 'hello' }); }
+function onMsg(m) {
+  if (m.t === 'welcome') {
+    if (!gotWelcome) toast('✓ מחובר לאייפד');
+    gotWelcome = true;
+    $('waiting').classList.add('hidden');
+    link.connectDirect();
+  } else if (m.t === 'state') {
+    gotWelcome = true;
+    $('waiting').classList.add('hidden');
+    renderState(m);
+  }
+}
+const sendKey = (k) => { buzz(); link.send({ t: 'key', k }); };
+
+// keep the screen on while this page is open (second screen / trackpad)
+let wakeLock = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { /* not allowed now */ } }
+
+/* ---------------- views */
+function showView(v) {
+  $('app').dataset.view = v;
+  document.querySelectorAll('[data-view]').forEach((b) => { if (b.tagName === 'BUTTON') b.classList.toggle('on', b.dataset.view === v); });
+  $('viewBar').classList.toggle('hidden', v !== 'bar');
+  $('viewPad').classList.toggle('hidden', v !== 'pad');
+  $('viewScreen').classList.toggle('hidden', v !== 'screen');
+  store.set('linkView', v);
+}
+document.querySelectorAll('#tabs, #landNav').forEach((n) => n.addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) showView(b.dataset.view); }));
+showView(store.get('linkView', 'bar'));
+
+/* ---------------- Touch Bar */
+document.addEventListener('click', (e) => {
+  const k = e.target.closest('[data-key]'); if (k) { sendKey(k.dataset.key); return; }
+  const g = e.target.closest('[data-goto]'); if (g) { buzz(); link.send({ t: 'goto', panel: g.dataset.goto }); return; }
+  const s = e.target.closest('[data-scene]'); if (s) { buzz(15); link.send({ t: 'scene', id: s.dataset.scene }); toast('מפעיל ' + s.textContent); }
+});
+$('sayForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('sayIn').value.trim(); if (!v) return;
+  link.send({ t: 'say', text: v }); $('sayIn').value = ''; buzz(); toast('נשלח לג׳רוויס');
+});
+
+/* ---------------- trackpad */
+const pad = $('pad'), dot = pad.querySelector('.dot');
+const pts = new Map();
+let speed = store.get('padSpeed', 2.5), gesture = null, pending = { dx: 0, dy: 0, wx: 0, wy: 0 }, raf = 0;
+$('speed').value = speed;
+$('speed').addEventListener('input', () => { speed = Number($('speed').value); store.set('padSpeed', speed); });
+function flushPad() {
+  raf = 0;
+  if (pending.dx || pending.dy) link.send({ t: 'move', dx: Math.round(pending.dx), dy: Math.round(pending.dy) });
+  if (pending.wx || pending.wy) link.send({ t: 'wheel', dx: Math.round(pending.wx), dy: Math.round(pending.wy) });
+  pending = { dx: 0, dy: 0, wx: 0, wy: 0 };
+}
+function queuePad() { if (!raf) raf = requestAnimationFrame(flushPad); }
+pad.addEventListener('pointerdown', (e) => {
+  pad.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 1) gesture = { t0: performance.now(), moved: 0, fingers: 1 };
+  else if (gesture) gesture.fingers = Math.max(gesture.fingers, pts.size);
+  const r = pad.getBoundingClientRect();
+  dot.style.left = (e.clientX - r.left) + 'px'; dot.style.top = (e.clientY - r.top) + 'px'; dot.classList.add('on');
+});
+pad.addEventListener('pointermove', (e) => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (gesture) gesture.moved += Math.abs(dx) + Math.abs(dy);
+  const r = pad.getBoundingClientRect();
+  dot.style.left = (e.clientX - r.left) + 'px'; dot.style.top = (e.clientY - r.top) + 'px';
+  if (pts.size >= 2) {
+    // two fingers: scroll, counted once (from the first finger) so it doesn't run twice as fast
+    if (e.pointerId === pts.keys().next().value) { pending.wx -= dx * 2.2; pending.wy -= dy * 2.2; queuePad(); }
+  } else {
+    const v = Math.hypot(dx, dy), accel = 1 + Math.min(2.5, v / 12);   // fast flicks go further
+    pending.dx += dx * speed * accel; pending.dy += dy * speed * accel; queuePad();
+  }
+});
+function endPointer(e) {
+  if (!pts.delete(e.pointerId)) return;
+  if (pts.size) return;
+  dot.classList.remove('on');
+  if (gesture && gesture.fingers === 1 && gesture.moved < 10 && performance.now() - gesture.t0 < 300) { buzz(12); flushPad(); link.send({ t: 'click' }); }
+  gesture = null;
+}
+pad.addEventListener('pointerup', endPointer);
+pad.addEventListener('pointercancel', endPointer);
+$('clickBtn').addEventListener('click', () => { buzz(12); link.send({ t: 'click' }); });
+$('typeBtn').addEventListener('click', () => { const v = $('typeIn').value; if (v) { link.send({ t: 'type', text: v }); $('typeIn').value = ''; buzz(); } });
+$('typeForm').addEventListener('submit', (e) => { e.preventDefault(); link.send({ t: 'type', text: $('typeIn').value, enter: true }); $('typeIn').value = ''; buzz(); });
+
+/* ---------------- second screen */
+const MODES = { idle: 'STANDBY', listening: 'LISTENING', thinking: 'PROCESSING', speaking: 'RESPONDING' };
+function tick() {
+  const d = new Date();
+  const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  $('hdrClock').textContent = hm; $('bigClock').textContent = hm;
+  $('bigDate').textContent = 'יום ' + DAYS[d.getDay()] + ' · ' + d.toLocaleDateString('he-IL', { day: 'numeric', month: 'long' });
+}
+setInterval(tick, 1000); tick();
+function renderState(s) {
+  document.documentElement.dataset.accent = s.accent === 'mark' ? 'mark' : 'arc';
+  $('weather').textContent = s.weather ? '· ' + s.weather : '';
+  $('modeLine').textContent = s.live && s.mode === 'idle' ? 'LIVE' : (MODES[s.mode] || 'STANDBY');
+  $('modeLine').classList.toggle('busy', s.mode !== 'idle');
+  $('lessons').innerHTML = (s.lessons || []).length ? s.lessons.map((l) => `<li class="${l.now ? 'now' : ''}"><span>${esc(l.s)}${l.r ? ' · ' + esc(l.r) : ''}${l.c ? ` <span class="chg">${esc(l.c)}</span>` : ''}</span><span class="t">${esc(l.a)}–${esc(l.b)}</span></li>`).join('') : '<li class="empty">אין עוד שיעורים היום 🎉</li>';
+  $('rems').innerHTML = (s.reminders || []).length ? s.reminders.map((r) => `<li><span>${esc(r.text)}</span><span class="t">${esc(String(r.when || '').replace('T', ' ').slice(5, 16))}</span></li>`).join('') : '<li class="empty">אין תזכורות</li>';
+  $('log').innerHTML = (s.log || []).length ? s.log.map((m) => m.who === 'sys' ? `<div class="msg sys">${esc(m.text)}</div>` : `<div class="msg ${m.who}"><b>${m.who === 'me' ? 'YOU' : 'JARVIS'}</b>${esc(m.text)}</div>`).join('') : '<div class="msg sys">—</div>';
+  const scenes = s.scenes || [];
+  $('scenesTitle').classList.toggle('hidden', !scenes.length);
+  $('scenes').innerHTML = scenes.map((sc) => `<button class="btn" data-scene="${esc(sc.id)}">${esc(sc.label)}</button>`).join('');
+}
+
+if (conn) begin(); else $('login').classList.remove('hidden');
+</script>
+</body>
+</html>

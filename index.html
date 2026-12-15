@@ -322,6 +322,26 @@ nav.mobile { display: none; }
   nav.mobile button.on { color: var(--accent); text-shadow: var(--glow); }
   nav.mobile svg { display: block; margin: 0 auto 3px; }
 }
+/* ---------- Jarvis Link: the phone as a thin strip ---------- */
+#linkBtn { position: relative; }
+#linkBtn i { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #29404c; }
+#linkBtn[data-s="relay"] i { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+#linkBtn[data-s="direct"] i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+#linkCard { position: fixed; top: 64px; left: 22px; z-index: 40; width: min(360px, calc(100vw - 32px)); padding: 16px 18px; animation: none; }
+#linkCard h2 { margin: 0 0 8px; font: 700 13px "Orbitron", sans-serif; letter-spacing: 0.14em; color: var(--accent); }
+#linkCard p { margin: 6px 0; font-size: 13px; color: var(--muted); }
+#linkCard code { display: block; direction: ltr; text-align: left; color: var(--text); background: var(--soft); padding: 6px 8px; word-break: break-all; font-size: 12px; }
+#linkCard .row { display: flex; gap: 8px; margin-top: 10px; }
+#vcursor {
+  position: fixed; z-index: 60; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none;
+  border: 2px solid var(--accent); border-radius: 50%; box-shadow: var(--glow), inset 0 0 8px rgba(var(--accent-rgb), 0.5);
+  transition: opacity 0.3s, transform 0.12s;
+}
+#vcursor::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--accent); }
+#vcursor.gone { opacity: 0; }
+#vcursor.press { transform: scale(0.7); }
+.link-flash { outline: 2px solid var(--accent); outline-offset: 4px; transition: outline-color 1.2s; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
@@ -362,6 +382,9 @@ nav.mobile { display: none; }
     <div class="clock"><b id="clock">--:--:--</b><span id="dateLine"></span> <span id="weather"></span></div>
     <button class="icon-btn" id="accentBtn" title="ערכת צבעים" aria-label="החלפת ערכת צבעים">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+    </button>
+    <button class="icon-btn" id="linkBtn" data-s="off" title="Jarvis Link – הטלפון כסרגל דק" aria-label="Jarvis Link – חיבור הטלפון">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><i></i>
     </button>
     <button class="icon-btn" id="logoutBtn" title="התנתקות" aria-label="התנתקות">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
@@ -498,7 +521,17 @@ nav.mobile { display: none; }
   <div class="hint" id="winHint">אם מופיע "refused to connect", האתר חוסם הצגה בתוך אתרים אחרים – לחץ 📖 למצב קריאה, או ↗ לפתיחה בלשונית חדשה.</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="linkCard" class="panel hidden" role="dialog" aria-label="Jarvis Link">
+  <h2>JARVIS LINK</h2>
+  <p>הטלפון הופך לסרגל דק של האייפד: סרגל מגע, משטח מגע ומסך שני.</p>
+  <p>פתח בטלפון את הכתובת הזו והתחבר עם אותו קוד גישה:</p>
+  <code id="linkUrl"></code>
+  <p id="linkState"></p>
+  <div class="row"><button class="btn small" id="linkCopy">COPY</button><button class="btn small" id="linkToggle"></button><button class="btn small" id="linkHide">CLOSE</button></div>
+</div>
+<div id="vcursor" class="gone" aria-hidden="true"></div>
 
+<script src="link.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -1417,6 +1450,134 @@ function showPanel(show) {
 }
 $('mobileNav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showPanel(b.dataset.show); });
 
+/* ================================================================ Jarvis Link: the phone as a thin strip */
+// The phone (link.html) sends Touch Bar keys, trackpad moves and text; this page obeys and sends back a
+// snapshot for the phone's second screen. See link.js for how the two find each other.
+let link = null;
+let linkOn = store.get('linkOn', true);
+const LINK_STATUS = { off: 'לא מחובר לענן', relay: 'מחובר דרך הענן', direct: 'מחובר ישירות (מהיר)' };
+function linkPageUrl() { return new URL('link.html', location.href).href.split('#')[0]; }
+function syncLinkUi() {
+  const s = link ? link.status : 'off';
+  $('linkBtn').dataset.s = s;
+  $('linkUrl').textContent = linkPageUrl();
+  $('linkToggle').textContent = linkOn ? 'TURN OFF' : 'TURN ON';
+  $('linkState').textContent = !linkOn ? 'כבוי' : (LINK_STATUS[s] + (link && link.peerAlive ? ' · הטלפון מחובר ✓' : ' · מחכה לטלפון...'));
+}
+$('linkBtn').addEventListener('click', () => { syncLinkUi(); $('linkCard').classList.toggle('hidden'); });
+$('linkHide').addEventListener('click', () => $('linkCard').classList.add('hidden'));
+$('linkCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(linkPageUrl()); toast('הכתובת הועתקה'); } catch (e) { toast(linkPageUrl()); } });
+$('linkToggle').addEventListener('click', () => { linkOn = !linkOn; store.set('linkOn', linkOn); linkOn ? startLink() : stopLink(); syncLinkUi(); });
+
+function startLink() {
+  if (!linkOn || link || !conn || !window.JarvisLink) return;
+  link = new JarvisLink({ me: 'hud', api, demo: !!conn.demo, onMsg: onLinkMsg, onStatus: syncLinkUi });
+  link.start();
+  linkTimer = setInterval(() => { publishLinkState(false); syncLinkUi(); }, 2000);
+}
+let linkTimer = null;
+function stopLink() { if (link) link.stop(); link = null; clearInterval(linkTimer); syncLinkUi(); }
+
+// ---- second screen: a small snapshot of what's on the iPad, sent only when it changes
+let lastLinkState = '';
+function publishLinkState(force) {
+  if (!link || (!link.peerAlive && !force)) return;
+  const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+  const lessons = data && data.today && Array.isArray(data.today.lessons) ? data.today.lessons : [];
+  const upcoming = lessons.filter((l) => minutes(l.end) > now).slice(0, 3)
+    .map((l) => ({ s: l.subject, a: l.start, b: l.end, r: l.room, c: l.change || '', now: minutes(l.start) <= now }));
+  const rems = data && Array.isArray(data.reminders) ? data.reminders.slice().sort((a, b) => String(a.when).localeCompare(String(b.when))).slice(0, 3)
+    .map((r) => ({ text: r.text, when: r.when })) : [];
+  const log = [...document.querySelectorAll('#log .msg')].slice(-4).map((m) => ({
+    who: m.classList.contains('me') ? 'me' : m.classList.contains('sys') ? 'sys' : 'jarvis',
+    text: (m.querySelector('.who') ? m.textContent.slice(m.querySelector('.who').textContent.length) : m.textContent).slice(0, 400),
+  }));
+  const state = {
+    t: 'state', mode, live: conversation, accent, lang: speechLang,
+    weather: $('weather').textContent.replace(/^·\s*/, ''),
+    owner: data && data.owner, lessons: upcoming, reminders: rems, log,
+    scenes: [...document.querySelectorAll('#scenes [data-scene]')].map((b) => ({ id: b.dataset.scene, label: b.textContent })),
+    win: !$('win').classList.contains('hidden'),
+  };
+  const json = JSON.stringify(state);
+  if (!force && json === lastLinkState) return;
+  lastLinkState = json;
+  link.send(state);
+}
+
+// ---- virtual cursor (the trackpad moves it; a tap clicks what's under it)
+const vc = { x: innerWidth / 2, y: innerHeight / 2, timer: 0 };
+function showCursor() {
+  const el = $('vcursor');
+  el.style.left = vc.x + 'px'; el.style.top = vc.y + 'px';
+  el.classList.remove('gone');
+  clearTimeout(vc.timer);
+  vc.timer = setTimeout(() => el.classList.add('gone'), 6000);
+}
+function moveCursor(dx, dy) {
+  vc.x = Math.max(0, Math.min(innerWidth - 1, vc.x + dx));
+  vc.y = Math.max(0, Math.min(innerHeight - 1, vc.y + dy));
+  showCursor();
+}
+function underCursor() { return document.elementFromPoint(vc.x, vc.y); }
+function clickCursor() {
+  showCursor();
+  $('vcursor').classList.add('press'); setTimeout(() => $('vcursor').classList.remove('press'), 120);
+  const el = underCursor();
+  if (!el || el.id === 'winFrame') { if (el) toast('אי אפשר ללחוץ בתוך אתר חיצוני מהטלפון'); return; }
+  const at = { bubbles: true, cancelable: true, clientX: vc.x, clientY: vc.y, view: window };
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|submit|button)$/.test(el.type)) { el.focus(); return; }
+  ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((t) => el.dispatchEvent(new (t[0] === 'p' && window.PointerEvent ? PointerEvent : MouseEvent)(t, at)));
+  el.dispatchEvent(new MouseEvent('click', at));
+}
+function scrollAtCursor(dx, dy) {
+  let el = underCursor();
+  while (el && el !== document.body) {
+    const cs = getComputedStyle(el);
+    if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2) { el.scrollBy(dx, dy); return; }
+    el = el.parentElement;
+  }
+  scrollBy(dx, dy);
+}
+function typeIntoFocus(text, enter) {
+  const el = document.activeElement;
+  const field = el && /^(INPUT|TEXTAREA)$/.test(el.tagName) ? el : $('sayIn');
+  if (field === $('sayIn') && enter) { send((field.value + text), false); field.value = ''; return; }
+  if (text) { field.focus(); field.value += text; field.dispatchEvent(new Event('input', { bubbles: true })); }
+  if (enter) { const f = field.form; if (f) f.requestSubmit ? f.requestSubmit() : f.submit(); }
+}
+
+// ---- Touch Bar keys
+function gotoPanel(name) {
+  if (matchMedia('(max-width: 760px)').matches) { showPanel(name); return; }
+  const col = name === 'center' ? $('centerCol') : document.querySelector(`.col[data-group="${name}"]`);
+  if (!col) return;
+  col.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  col.classList.add('link-flash'); setTimeout(() => col.classList.remove('link-flash'), 1400);
+}
+const LINK_KEYS = {
+  talk: () => $('talkBtn').click(), stop: () => $('stopBtn').click(), lang: () => $('langBtn').click(),
+  brief: () => $('briefBtn').click(), news: () => $('newsRefresh').click(), sync: () => $('refreshBtn').click(),
+  accent: () => $('accentBtn').click(), close: () => { if (!$('win').classList.contains('hidden')) $('winClose').click(); },
+  newchat: () => $('resetChat').click(), top: () => scrollTo({ top: 0, behavior: 'smooth' }),
+  pgup: () => scrollBy({ top: -innerHeight * 0.8, behavior: 'smooth' }), pgdn: () => scrollBy({ top: innerHeight * 0.8, behavior: 'smooth' }),
+  center: () => { vc.x = innerWidth / 2; vc.y = innerHeight / 2; showCursor(); },
+};
+function onLinkMsg(m) {
+  switch (m.t) {
+    case 'hello': link.send({ t: 'welcome', w: innerWidth, h: innerHeight }); publishLinkState(true); syncLinkUi(); toast('📱 הטלפון התחבר'); break;
+    case 'key': if (LINK_KEYS[m.k]) LINK_KEYS[m.k](); setTimeout(() => publishLinkState(false), 300); break;
+    case 'goto': gotoPanel(String(m.panel)); break;
+    case 'scene': { const b = [...document.querySelectorAll('#scenes [data-scene]')].find((x) => x.dataset.scene === m.id); if (b) b.click(); break; }
+    case 'say': if (m.text) send(String(m.text).slice(0, 2000), false); break;
+    case 'type': typeIntoFocus(String(m.text || '').slice(0, 2000), !!m.enter); break;
+    case 'move': moveCursor(Number(m.dx) || 0, Number(m.dy) || 0); break;
+    case 'click': clickCursor(); break;
+    case 'wheel': scrollAtCursor(Number(m.dx) || 0, Number(m.dy) || 0); break;
+    case 'ping': break;
+  }
+}
+
 /* ================================================================ start */
 function start() {
   sizeCanvas();
@@ -1434,6 +1595,7 @@ function start() {
   loadScenes();
   setInterval(() => loadRoom(true), 2 * 60000);
   setInterval(() => loadNews(true), 5 * 60000);
+  startLink();
   if (!SR) addMsg('sys', 'הדפדפן הזה לא תומך בדיבור. אפשר לכתוב, או לפתוח ב-Chrome / Safari.');
 }
 requestAnimationFrame(bgLoop);
