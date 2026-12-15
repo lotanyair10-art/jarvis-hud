@@ -1,0 +1,6 @@
+Strip.xcodeproj/
+App/Info.plist
+Broadcast/Info.plist
+build/
+Payload/
+*.ipa

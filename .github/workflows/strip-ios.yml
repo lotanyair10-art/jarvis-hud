@@ -1,0 +1,41 @@
+name: Strip iOS
+
+on:
+  push:
+    paths:
+      - 'strip-ios/**'
+      - '.github/workflows/strip-ios.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate the Xcode project
+        working-directory: strip-ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build (unsigned)
+        working-directory: strip-ios
+        run: |
+          xcodebuild -project Strip.xcodeproj -target Strip -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" SYMROOT="$PWD/build" \
+            build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -60; tail -40 build.log; exit 1; }
+          grep -E "warning:" build.log | grep -v "deprecated" | sort -u | head -30 || true
+          tail -3 build.log
+
+      - name: Package an unsigned IPA (sign and install it with Sideloadly, AltStore or Xcode)
+        working-directory: strip-ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/Strip.app Payload/
+          zip -qry Strip-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Strip-unsigned-ipa
+          path: strip-ios/Strip-unsigned.ipa
